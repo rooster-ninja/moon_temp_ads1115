@@ -1,0 +1,46 @@
+[package]
+name = "moon_temp_ads1115"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Core HAL — "unstable" required transitively by esp-rtos and esp-radio
+esp-hal     = { version = "1.1", features = ["esp32c3", "unstable"] }
+esp-rtos    = { version = "0.3", features = ["esp32c3", "embassy", "esp-radio", "esp-alloc", "log-04"] }
+esp-radio   = { version = "0.18", features = ["esp32c3", "wifi"] }
+esp-alloc   = "0.10"
+esp-storage = { version = "0.9", features = ["esp32c3"] }
+
+# Diagnostics
+esp-backtrace          = { version = "0.18", features = ["esp32c3", "panic-handler", "println"] }
+esp-println            = { version = "0.16", features = ["esp32c3", "log-04"] }
+esp-bootloader-esp-idf = { version = "0.5", features = ["esp32c3"] }
+
+# Embassy async runtime
+embassy-executor = { version = "0.10", features = ["nightly", "platform-riscv32"] }
+embassy-time     = "0.5"
+embassy-sync     = "0.8"
+embassy-net      = { version = "0.9", features = ["tcp", "dhcpv4", "dns", "medium-ethernet"] }
+
+# Peripheral traits
+embedded-hal-async = "1.0"
+embedded-storage   = "0.3"
+embedded-io-async  = "0.7"
+
+# Application
+heapless         = { version = "0.9", features = ["serde"] }
+serde            = { version = "1", default-features = false, features = ["derive"] }
+serde-json-core  = "0.5"
+static_cell      = { version = "2", features = ["nightly"] }
+log              = { version = "0.4", default-features = false }
+critical-section = "1.1"
+
+[profile.dev]
+opt-level = "s"
+debug = true
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+debug = false
