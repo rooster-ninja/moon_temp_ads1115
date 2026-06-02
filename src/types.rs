@@ -29,3 +29,13 @@ pub struct AnalogReading {
     pub adc1: i16,
     pub adc2: i16,
 }
+
+/// Outgoing MQTT response to a `ReadOffsets` command.
+/// Topic: `{device_id}/offset/state`
+/// Example: `{"offset_adc0":0,"offset_adc1":-50,"offset_adc2":12}`
+#[derive(Serialize, Debug)]
+pub struct AllOffsets {
+    pub offset_adc0: i16,
+    pub offset_adc1: i16,
+    pub offset_adc2: i16,
+}

@@ -6,9 +6,11 @@
 //!
 //! MQTT topics  ({id} = config.device_id):
 //!   Subscribe  {id}/cmd          →  {"cmd":"SendData"}
+//!   Subscribe  {id}/cmd          →  {"cmd":"ReadOffsets"}
 //!   Subscribe  {id}/offset/cmd   →  {"adc":0,"offset":-50}
 //!   Publish    {id}/data         ←  {"ch0":1234,"ch1":5678,"ch2":9012}
 //!   Publish    {id}/offset/state ←  {"adc":0,"offset":-50}
+//!   Publish    {id}/offset/state ←  {"offset_adc0":0,"offset_adc1":0,"offset_adc2":0}
 
 #![no_std]
 #![no_main]
@@ -47,7 +49,7 @@ mod mqtt_mini;
 mod types;
 
 use mqtt_mini::MiniMqtt;
-use types::{AnalogReading, CmdMessage, OffsetCommand};
+use types::{AllOffsets, AnalogReading, CmdMessage, OffsetCommand};
 
 // Required for the ESP-IDF bootloader to locate app metadata.
 esp_bootloader_esp_idf::esp_app_desc!();
@@ -277,6 +279,22 @@ async fn run_mqtt_session(
                                     return;
                                 }
                                 blink(led).await;
+                            }
+                        }
+                        Ok((cmd, _)) if cmd.cmd.as_str() == "ReadOffsets" => {
+                            let all = AllOffsets {
+                                offset_adc0: cfg.offset_adc0,
+                                offset_adc1: cfg.offset_adc1,
+                                offset_adc2: cfg.offset_adc2,
+                            };
+                            let mut json = [0u8; 64];
+                            if let Ok(n) = serde_json_core::ser::to_slice(&all, &mut json) {
+                                let json_str = core::str::from_utf8(&json[..n]).unwrap_or("?");
+                                log::info!("TX  topic='{}' payload={}", offset_state, json_str);
+                                if mqtt.publish(&offset_state, &json[..n]).await.is_err() {
+                                    log::error!("MQTT offset state publish failed");
+                                    return;
+                                }
                             }
                         }
                         Ok((cmd, _)) => log::warn!("Unknown cmd: {}", cmd.cmd.as_str()),
